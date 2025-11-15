@@ -14,18 +14,26 @@ def app(environ, start_response):
             body = environ["wsgi.input"].read(size).decode("utf-8")
             params = parse_qs(body)
 
-            # ★ 数値以外を弾くため float変換前にチェック（追加）
+            # --- 数値チェック（追加済み） ---
             height_str = params.get("height", [""])[0]
             weight_str = params.get("weight", [""])[0]
 
+            # 数値以外の入力を禁止
             if not height_str.replace('.', '', 1).isdigit():
                 raise ValueError("身長は数字のみ入力できます。")
 
             if not weight_str.replace('.', '', 1).isdigit():
                 raise ValueError("体重は数字のみ入力できます。")
 
-            height = float(height_str) or 0
-            weight = float(weight_str) or 0
+            height = float(height_str)
+            weight = float(weight_str)
+
+            # --- ★ 0 未満（マイナス）禁止チェックを追加 ---
+            if height < 0:
+                raise ValueError("身長は 0 以上の数値を入力してください。")
+
+            if weight < 0:
+                raise ValueError("体重は 0 以上の数値を入力してください。")
 
             # BMI計算（単位：身長 m）
             h_m = height / 100 if height else 0
@@ -54,7 +62,7 @@ def app(environ, start_response):
     <html lang="ja">
       <head>
         <meta charset="utf-8">
-        <title>あなたのBMIを測定してみましょう</title> <!-- ★タイトル変更 -->
+        <title>あなたのBMIを測定してみましょう</title>
         <style>
           body {{ font-family: sans-serif; margin: 40px; background: #f9f9f9; }}
           h1 {{ background: #cde; padding: 10px; border-radius: 8px; }}
@@ -70,15 +78,21 @@ def app(environ, start_response):
         </script>
       </head>
       <body>
-        <h1>あなたのBMIを測定してみましょう</h1> <!-- ★タイトル変更 -->
+        <h1>あなたのBMIを測定してみましょう</h1>
 
-        <!-- ★説明文追加 -->
         <p>このアプリでは、身長と体重を入力するだけであなたのBMIと肥満度が判定できます。</p>
 
         <form method="post">
-          <!-- ★数値以外入力できないように type="number" に変更 -->
-          <label>身長(cm): <input type="number" id="height" name="height" step="any" required></label><br><br>
-          <label>体重(kg): <input type="number" id="weight" name="weight" step="any" required></label><br><br>
+
+          <!-- ★ 0 未満を入力できないよう min="0" を追加 -->
+          <label>身長(cm): 
+            <input type="number" id="height" name="height" step="any" min="0" required>
+          </label><br><br>
+
+          <label>体重(kg): 
+            <input type="number" id="weight" name="weight" step="any" min="0" required>
+          </label><br><br>
+
           <button type="submit">計算</button>
           <button type="button" onclick="clearForm()">入力をリセット</button>
         </form>
